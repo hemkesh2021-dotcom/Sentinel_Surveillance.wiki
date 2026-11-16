@@ -1,32 +1,46 @@
-# Sentinel
+# Sentinel v2.0.0-beta.1
 
-Sentinel watches one camera from an NVIDIA Jetson Orin Nano: person detection and tracking, zone rules, incidents
-with snapshots, restart-safe alerts and a local dashboard. Face recognition and scene analysis with a local
-vision-language model are optional lanes, still under validation.
+Sentinel runs single-camera monitoring on an NVIDIA Jetson Orin Nano Super (8 GB):
+YOLOv8n/TensorRT person detection, ByteTrack tracking, zone rules, local incidents, optional alerts and a live dashboard.
+Optional face recognition uses YuNet and Facenet512; scene analysis and visual chat use **LFM3-VL-2B** through llama.cpp.
 
-> **Sentinel v2.0.0-alpha.1 is an EXPERIMENTAL pre-release.** It is not production-accepted, and feature admission is a
-> separate decision: face recognition stays `PENDING_VALIDATION` and chat is not admitted. Read
-> [Status and limitations](Status-and-limitations) before relying on anything here.
+**Current beta:** [v2.0.0-beta.1](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-beta.1),
+published 16 November 2026. It includes revision 9 of the tester installer.
+The beta is an experimental pre-release: recognition, identity retention and chat keep their existing validation
+labels. See [Status and limitations](Status-and-limitations) for what has actually been checked.
 
-## Which Sentinel?
+## Start here
 
-| | Sentinel v2 (this wiki) | Legacy v1 (the original prototype) |
+- **Install on your Jetson:** [Getting started](Getting-started) — download, checks, setup sequence and the step that opens the camera.
+- **Use the dashboard:** [Dashboard and controls](Dashboard-and-controls) — recognition, scrolling Ask, Settings, tunnel and clean stop.
+- **Understand the system:** [Architecture](Architecture) — local processing, records, model answers and optional alerts.
+- **Check the evidence:** [Status and limitations](Status-and-limitations) — device observations, CI and remaining work.
+
+## Dashboard preview
+
+![Sentinel beta dashboard tour](https://raw.githubusercontent.com/hemkesh2021-dotcom/Sentinel_Surveillance/0bec764236e11c3d88df7530b9e989ba8351ece8/docs/media/dashboard-tour.gif)
+
+The real dashboard rendered with synthetic demonstration data; no camera or model ran for this recording.
+The examples illustrate the interface, not measured recognition or answer quality.
+[Light and dark screenshots](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance#dashboard-preview).
+
+## Find a version
+
+| Version | Where to find it | Purpose |
 |---|---|---|
-| Where | branch `alpha-candidate-2026-10`, tag `v2.0.0-alpha.1` | `master`, and the v1 files on every branch |
-| Code | the `sentinel` package in `src/sentinel/` | `surveillance4_1.py`, `dashboard.py`, `build_face_db.py`, `start_sentinel.sh` |
-| Setup | [Getting started](Getting-started) | [docs/LEGACY_V1.md](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-alpha.1/docs/LEGACY_V1.md) (or `master`'s README) |
-| State | experimental alpha, tested and partly device-checked | the working prototype, unchanged |
+| **v2.0.0-beta.1** | [Release and installer](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-beta.1) · [tagged source](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.1) | Current beta; application package `2.0.0b1` |
+| Current development | [`master`](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/master) | Includes documentation updates made after the beta tag |
+| v2.0.0-alpha.2 | [Release](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-alpha.2) · [tagged source](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-alpha.2) | October review checkpoint |
+| v2.0.0-alpha.1 | [Release](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-alpha.1) · [tagged source](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-alpha.1) | First v2 experimental alpha |
+| Legacy v1 | [v1.1.0 release](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v1.1.0) · [legacy guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/master/docs/LEGACY_V1.md) | Original prototype; remains GitHub's latest stable release |
 
-v2 does not read v1's `face_db.pkl` or `.env`; the two are separate.
+The obsolete candidate branches were removed after their commits were included in `master`.
+**The alpha tags, releases and source downloads remain available.** Use those links instead of deleted branch URLs.
+v2 uses `src/sentinel/` and the `sentinel` command; v1's root-level scripts, Flask dashboard,
+`.env` and pickle gallery are a separate implementation.
 
-## Pages
+[Beta release notes](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.1/docs/RELEASE_NOTES_v2.0.0-beta.1.md) ·
+[README](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance#readme) ·
+[Evidence by session](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/master/docs/IMPLEMENTATION_STATUS.md)
 
-- [Getting started](Getting-started): portable development, and what the device checks used
-- [Dashboard and controls](Dashboard-and-controls): the pages, panels and switches
-- [Status and limitations](Status-and-limitations): what is implemented, device-checked and pending
-
-## Links
-
-- [Release v2.0.0-alpha.1](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-alpha.1) and its [release notes](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-alpha.1/docs/RELEASE_NOTES_v2.0.0-alpha.1.md)
-- [README](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-alpha.1/README.md) · [alpha notes](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-alpha.1/docs/ALPHA_CANDIDATE_NOTES.md) ·
-  [implementation status (the evidence, by session)](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-alpha.1/docs/IMPLEMENTATION_STATUS.md)
+*Wiki updated for beta.1 on 17 November 2026.*
