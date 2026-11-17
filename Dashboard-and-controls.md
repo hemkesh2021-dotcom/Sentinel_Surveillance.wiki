@@ -4,6 +4,11 @@ This page describes **v2.0.0-beta.1**, including the scrolling Ask panel, Settin
 identity retention. The [dashboard GIF and screenshots](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance#dashboard-preview)
 use synthetic data. The legacy v1 Flask dashboard is a separate application.
 
+**[Try the interactive dashboard](https://hemkesh2021-dotcom.github.io/sentinel-site/dashboard.html)** before connecting a device.
+Explore incidents, ask a question for a scripted response, select a demo scenario, or open Features and use the
+public demo key. Everything in that demonstration is synthetic; it opens no camera and runs no model.
+The [project website](https://hemkesh2021-dotcom.github.io/sentinel-site/) explains the system and the demo's boundaries.
+
 ## Connect after setup
 
 These commands use the tester package's default directories. Complete the

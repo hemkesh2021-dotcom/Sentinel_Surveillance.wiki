@@ -8,6 +8,8 @@
 
 **Downloads and help**
 
+- [Project website](https://hemkesh2021-dotcom.github.io/sentinel-site/)
+- [Try the dashboard (synthetic demo)](https://hemkesh2021-dotcom.github.io/sentinel-site/dashboard.html)
 - [Beta release and installer](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-beta.1)
 - [Installer guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.1/packaging/beta-install/QUICKSTART.md)
 - [README and dashboard GIF](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance#readme)

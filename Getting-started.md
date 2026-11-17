@@ -1,5 +1,10 @@
 # Getting started with beta.1
 
+Before installing, [understand the project](https://hemkesh2021-dotcom.github.io/sentinel-site/) or
+[try the dashboard in your browser](https://hemkesh2021-dotcom.github.io/sentinel-site/dashboard.html).
+The demo uses synthetic scenes and scripted answers; no Jetson, camera or model is connected.
+It is an interface demonstration, not a device or recognition test.
+
 Use the [v2.0.0-beta.1 release](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-beta.1).
 For a Jetson installation, download the **tester archive and its checksum file** from the release's Assets list.
 GitHub's automatic source ZIP/tarball is source code, not the prepared tester package.

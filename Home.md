@@ -11,6 +11,8 @@ labels. See [Status and limitations](Status-and-limitations) for what has actual
 
 ## Start here
 
+- **Understand the project:** [Project website](https://hemkesh2021-dotcom.github.io/sentinel-site/) — a visual walkthrough from camera observation to local incident.
+- **Try it in your browser:** [Interactive dashboard demo](https://hemkesh2021-dotcom.github.io/sentinel-site/dashboard.html) — synthetic scenes, scripted answers and clickable controls; no Jetson or camera needed. This demonstrates the interface, not model performance.
 - **Install on your Jetson:** [Getting started](Getting-started) — download, checks, setup sequence and the step that opens the camera.
 - **Use the dashboard:** [Dashboard and controls](Dashboard-and-controls) — recognition, scrolling Ask, Settings, tunnel and clean stop.
 - **Understand the system:** [Architecture](Architecture) — local processing, records, model answers and optional alerts.
