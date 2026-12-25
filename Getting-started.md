@@ -1,100 +1,99 @@
-# Getting started with beta.1
+# Getting started with Sentinel Beta 2
 
-Before installing, [understand the project](https://hemkesh2021-dotcom.github.io/sentinel-site/) or
-[try the dashboard in your browser](https://hemkesh2021-dotcom.github.io/sentinel-site/dashboard.html).
-The demo uses synthetic scenes and scripted answers; no Jetson, camera or model is connected.
-It is an interface demonstration, not a device or recognition test.
+For a first run, use **core monitoring**. It detects and tracks people, checks zones, records incidents locally and serves the dashboard. It needs a camera and a detector engine built on your Jetson. You can leave face enrollment, llama.cpp and the chat model out.
 
-Use the [v2.0.0-beta.1 release](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-beta.1).
-For a Jetson installation, download the **tester archive and its checksum file** from the release's Assets list.
-GitHub's automatic source ZIP/tarball is source code, not the prepared tester package.
+If you only want to explore the interface, [watch the 67-second dashboard GIF](https://raw.githubusercontent.com/hemkesh2021-dotcom/Sentinel_Surveillance/1b27eef87f3fe4c5a30b517529bc4ca898d33e49/docs/media/dashboard-tour.gif) or [try the doorway simulation](https://hemkesh2021-dotcom.github.io/sentinel-site/#doorway) in a browser.
 
-## Install on your own Jetson
+## 1. Check your platform
 
-The complete, version-pinned instructions are in
-[the installer QUICKSTART](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.1/packaging/beta-install/QUICKSTART.md)
-and inside the archive. Read its prerequisites before starting.
+Read sections 1 and 2 of the [Beta 2 installer guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/packaging/beta-install/QUICKSTART.md) before installing. The reference system is a Jetson Orin Nano Super developer kit with 8 GB, L4T R36.4.7, JetPack 6.2.1 packages, CUDA 12.6, TensorRT 10.3.0, cuDNN 9, Python 3.10 and an upgraded Ubuntu 24.04 userland.
 
-| Item | Published beta.1 asset |
-|---|---|
-| Archive | `sentinel-personal-beta-949da67-mod960fcc3-r9.tar.gz` |
-| Checksum file | `sentinel-personal-beta-949da67-mod960fcc3-r9.tar.gz.sha256` |
-| Archive size | 722,378 bytes; 126 files |
-| SHA-256 | `3b5dde56d1926d6be5391bf8a49c313ca952f8693452c56ebf334bf3929f2d1c` |
-| Application version | `2.0.0b1` |
+Stock JetPack 6 on Ubuntu 22.04 is **unverified**. If preflight reports **NOT VERIFIED**, consult the guide for the supported opt-in cases and `--accept-unverified-platform`. Other devices have no general compatibility or memory guarantee.
 
-On the Jetson, in the directory containing both downloaded files:
+**Upgrading from Beta 1?** Stop the previous run and keep a separate copy of your configuration, enrollment and records. Extract r10 in a new folder. Reinstalling preserves existing settings, so review the selected features and zones before launch. Beta 1 ignores zones saved by the new editor. See [storage and upgrades](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Architecture#storage-and-upgrades).
 
-```bash
-sha256sum -c sentinel-personal-beta-949da67-mod960fcc3-r9.tar.gz.sha256
+## 2. Download and verify the installer
+
+Choose both tester assets from the [v2.0.0-beta.2 prerelease](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-beta.2). The automatic source archives are for developers.
+
+| Item | Beta 2 |
+| --- | --- |
+| Installer | [sentinel-personal-beta-949da67-mod4d6bbc1-r10.tar.gz](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/download/v2.0.0-beta.2/sentinel-personal-beta-949da67-mod4d6bbc1-r10.tar.gz) |
+| Checksum | [sentinel-personal-beta-949da67-mod4d6bbc1-r10.tar.gz.sha256](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/download/v2.0.0-beta.2/sentinel-personal-beta-949da67-mod4d6bbc1-r10.tar.gz.sha256) |
+| Size | 1,204,286 bytes · 148 files |
+| Application | `2.0.0b2` · installer revision 10 |
+| Package commit | [`890e65e`](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/commit/890e65e8bd6eea99456c62503ceec67b0058498d) |
+
+Expected archive SHA-256
+
+```text
+0b526aeb02577aa9d99569ca3ecaaad5ca78d26df92044f75fb5d8adb0d31ff0
 ```
 
-Continue only if the result is **OK**:
+In a new directory on the Jetson containing only those two files, verify the checksum before extraction. The commands below stop at the first failure.
 
 ```bash
-tar -xzf sentinel-personal-beta-949da67-mod960fcc3-r9.tar.gz
-cd sentinel-personal-beta-949da67-mod960fcc3-r9
+sha256sum -c sentinel-personal-beta-949da67-mod4d6bbc1-r10.tar.gz.sha256 &&
+tar -xzf sentinel-personal-beta-949da67-mod4d6bbc1-r10.tar.gz &&
+cd sentinel-personal-beta-949da67-mod4d6bbc1-r10 &&
 bash preflight.sh
 ```
 
-Preflight reads the platform; it does not open the camera or install anything.
-The reference device has L4T R36.4.7 with an Ubuntu 24.04 userland. **Stock JetPack 6 / Ubuntu 22.04 and other
-Jetsons have not been verified.** The documented `--accept-unverified-platform` option is an explicit opt-in,
-not a compatibility result. The package installs under your own account; system prerequisites may need separate
-administrator installation.
+If the checksum fails, stop and download the matching pair again. Preflight reads the platform without opening a camera.
 
-Follow the guide in this order:
+## 3. Prepare core monitoring
 
-| Stage | What happens |
-|---|---|
-| Install | `install.sh` creates a separate installation and data directory; no service starts |
-| Environment and downloads | Pinned Python dependencies and upstream model files, checked by SHA-256 |
-| Guarded builds | llama.cpp and the TensorRT engine are built on your device; these steps use device resources |
-| Your enrollment | Your own consented photos create a sealed gallery; the face model runs, and enrollment copies are deleted after success |
-| Configure, record and check | Record your device artifacts, then check with `--device-artifacts FILE` |
-| Launch | `start.sh --device-artifacts FILE`; **typing START at its final prompt permits the camera to open** |
-| Stop | Ctrl-C once, wait for `OBS_exit`; recovery uses `stop.sh` |
+Use a normal user account. Work through sections 3–8 of the [installer guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/packaging/beta-install/QUICKSTART.md) one step at a time. The table assumes the default directories.
 
-The default artifact admission is tied to the reference device's files.
-A tester must use the documented **opt-in device-artifacts route** with their own builds and enrollment.
-A successful artifact check identifies those files; device resource validation remains pending.
-Do not copy a maintainer's private launcher, gallery or build files, or change file times to pass a check.
+| Stage | What to do |
+| --- | --- |
+| Install | After preflight, run `bash install.sh` in the extracted directory. It installs the package without starting a service. |
+| Prepare Python | Change to `~/sentinel-beta/package` and run `bash setup-env.sh`. Run the remaining commands from this directory. |
+| Fetch assets | Run `bash fetch-assets.sh` for the detector weights. The archive contains no engine, weights, gallery or camera credentials. |
+| Build the detector | Read the memory requirements in section 5. Run `bash guarded-build.sh --check engine`. When ready, run `bash guarded-build.sh engine` and follow the prompts. |
+| Check configuration | Run `bash configure.sh`. The new default uses the camera’s substream. Review `~/sentinel-beta-data/config/live.yaml`. You can draw a zone later. |
+| Record files | Run `bash record-artifacts.sh` after the build. Keep the resulting file on this Jetson. |
 
-Build memory matters: one headless engine export completed in 187 seconds, starting with 6.95 GB free.
-Earlier attempts failed or were stopped. This is one observation, not a minimum-memory or completion-time guarantee.
-Use the guide's guarded build procedure.
+After changing the selected features or rebuilding an engine, move the previous record aside and record the new files. The script refuses to overwrite an existing record.
 
-The package contains no models, engines, credentials, enrollment or camera recordings.
-Snapshots and external notifications are off in its supplied launch profile.
-See [Status and limitations](Status-and-limitations) for the rehearsal's scope and what remains untested.
+## 4. Check your own build
 
-## Tunnel, dashboard and stop
+Your Jetson needs its own device record. The default checks expect the exact reference device’s files. Use the documented opt-in route with your own builds.
 
-After completing the install, builds, enrollment and checks, use
-[Dashboard and controls](Dashboard-and-controls) for the exact tunnel, launch and stop commands.
-Only the launch's final **START** opens the camera; reading this Wiki, downloading, installing and checking do not.
+```bash
+cd ~/sentinel-beta/package
+bash check.sh --device-artifacts ~/sentinel-beta-data/config/device-artifacts.json
+```
+
+Look for **`BETA_CHECK=passed`** and the expected profile. For a new core installation, expect `BETA_CHECK_PROFILE=core`. The message `artifact_verification=passed` confirms the recorded files match. The accompanying `resource_validation=pending` means speed, memory use and stability on this device remain unverified.
+
+A `STOP:` line identifies a failed check. Resolve it before launching. This check opens no camera and runs no model.
+
+## 5. Start and find a first incident
+
+[Open the SSH tunnel and start monitoring](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Dashboard-and-controls#connect-and-start). Enter the camera address only at the hidden prompt. Typing **START** at the final monitoring prompt allows the camera to open.
+
+[Draw a doorway zone](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Dashboard-and-controls#draw-a-doorway-zone), save it and restart. Verify it appears under the active zones before testing a visit. If nobody crosses a configured zone, tracking can be active without producing a zone incident.
+
+For optional features, use sections 6 and 7 of the guide. The [visual chat support decision](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Status-and-limitations#visual-chat) applies to the specific reference setup. Personal device records cannot grant that status. See the [third-party notices](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/packaging/beta-install/THIRD_PARTY_NOTICES.md) for the licenses of downloaded components.
 
 ## Portable development
 
-This uses source code rather than the tester archive. Python 3.10 or newer; no camera, GPU or model needed:
+Use the tagged source and Python 3.10 or newer. These tests can run without a Jetson, GPU, camera or model. Some browser tests require Chromium.
 
 ```bash
-git clone --branch v2.0.0-beta.1 https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance.git
+git clone --branch v2.0.0-beta.2 https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance.git
 cd Sentinel_Surveillance
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[dev]'
 python -m pytest
 sentinel config validate config/default.yaml
-sentinel --version  # sentinel 2.0.0b1
+sentinel --version
 ```
 
-Browser tests run when a Chromium-family browser is available. For contributions, branch from current `master`
-and follow [CONTRIBUTING.md](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/master/CONTRIBUTING.md).
-Portable checks do not establish hardware compatibility or recognition accuracy.
+Expect `sentinel 2.0.0b2`. For contributions, branch from current `master` and read [CONTRIBUTING.md](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/master/CONTRIBUTING.md).
 
 ## Getting help
 
-Use the [installation issue form](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/issues/new?template=installation-issue.md)
-for installer problems. Include the package revision, platform and short error text. The tracker is public:
-omit credentials, camera addresses, control keys, photos, galleries, footage and whole logs.
+[Report an installation problem](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/issues/new?template=installation-issue.md) with the package revision, platform, selected features and a short redacted error. Keep camera URLs, credentials, control keys, photos, galleries, recordings and full logs out of public posts. Use [private security reporting](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/security/policy) for vulnerabilities.

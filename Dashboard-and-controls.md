@@ -1,124 +1,102 @@
 # Dashboard and controls
 
-This page describes **v2.0.0-beta.1**, including the scrolling Ask panel, Settings dialog and experimental
-identity retention. The [dashboard GIF and screenshots](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance#dashboard-preview)
-use synthetic data. The legacy v1 Flask dashboard is a separate application.
+[Watch the Beta 2 dashboard GIF](https://raw.githubusercontent.com/hemkesh2021-dotcom/Sentinel_Surveillance/1b27eef87f3fe4c5a30b517529bc4ca898d33e49/docs/media/dashboard-tour.gif) · [Try a simulated doorway](https://hemkesh2021-dotcom.github.io/sentinel-site/#doorway) · [Follow the installer guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/packaging/beta-install/QUICKSTART.md)
 
-**[Try the interactive dashboard](https://hemkesh2021-dotcom.github.io/sentinel-site/dashboard.html)** before connecting a device.
-Explore incidents, ask a question for a scripted response, select a demo scenario, or open Features and use the
-public demo key. Everything in that demonstration is synthetic; it opens no camera and runs no model.
-The [project website](https://hemkesh2021-dotcom.github.io/sentinel-site/) explains the system and the demo's boundaries.
+The GIF shows the working Beta 2 interface with a generated scene, scripted chat and an example snapshot. The interactive [browser dashboard](https://hemkesh2021-dotcom.github.io/sentinel-site/dashboard.html) uses Beta 1 with synthetic data. Neither demo connects to your camera.
 
-## Connect after setup
+## Connect and start
 
-These commands use the tester package's default directories. Complete the
-[installation guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.1/packaging/beta-install/QUICKSTART.md)
-first; replace `<user>` and `<jetson>` with your SSH account and device address.
+Finish [Getting started](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Getting-started) first. These commands assume the default installation directories and a device record you built on your own Jetson.
 
-In a workstation terminal, keep this tunnel running:
+1. **On your computer**, open a terminal. Replace `USER` and `JETSON` with your Jetson login and address. Keep the tunnel open.
 
-```bash
-ssh -N -o ExitOnForwardFailure=yes -L 18090:127.0.0.1:18090 <user>@<jetson>
-```
+   ```bash
+   ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18090:127.0.0.1:18090 USER@JETSON
+   ```
 
-In a separate plain SSH shell on the Jetson:
+2. **On the Jetson**, use a second, plain SSH session. Run the launcher and keep this terminal open.
 
-```bash
-bash ~/sentinel-beta/package/start.sh --device-artifacts ~/sentinel-beta-data/config/device-artifacts.json
-```
+   ```bash
+   bash ~/sentinel-beta/package/start.sh --device-artifacts ~/sentinel-beta-data/config/device-artifacts.json
+   ```
 
-**The final START prompt is the camera-opening step.** Earlier prompts can ask to close competing programs and
-prepare memory; each action is named before you authorize it. Model loading precedes the live view.
-The supplied launcher stops after at most 60 minutes once ready. Do not start competing workloads while it runs.
+3. Check the profile and memory reading. Enter your camera’s stream URL only at the hidden prompt. For a new core installation, use the substream. Type **START** at the final prompt when you are ready to open the camera.
+4. On your computer, open [the local dashboard](http://127.0.0.1:18090/dashboard). Confirm **Page current** and **LIVE** before judging the image. A ready detector alone does not prove frames are arriving.
 
-Open **http://127.0.0.1:18090/dashboard** on the workstation.
-The v2 server binds to the Jetson's loopback interface; the SSH tunnel provides remote access.
-It is not v1's Flask server on port 5000.
+By default, a session stops 60 minutes after readiness. For an open-ended core session, append `--until-stopped` to the same launch command. Startup and memory limits still apply. Closing the browser leaves the session running. The launcher does not restart after a fault or reboot.
 
-## Panels
+## Draw a doorway zone
 
-| Panel | What it shows |
-|---|---|
-| Live view | Frames already captured by the runtime, with freshness and frame time; no second camera connection |
-| Recognition | Current matches, retained identity and uncertain/unrecognized states per track; an unknown result is not a stranger verdict |
-| Incidents | Recorded events, delivery status and links to details; snapshots appear only if enabled and present |
-| Ask | Visual questions answered by LFM3, or supported records questions answered from Sentinel's records |
-| Health and alerts | Component availability, monitoring state and notification outcomes |
-| Settings | Appearance and runtime feature controls, opened from the sidebar |
+Mark the floor so a person walking past stays outside the zone and someone stepping through enters it.
 
-The tester profile has snapshots and external notifications off.
-Incident details are read-only. Acknowledgment remains a CLI action while monitoring is stopped:
-`sentinel incident ack --data-dir <runtime-db-directory> <incident-id>`.
-See the [incident workflow](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.1/docs/ALPHA_FLOW.md)
-for the single-writer requirement.
+1. In **Live view**, turn on **Zones**. Look at the point at the bottom center of a tracked box. Keep the floor and the person’s feet in view. A box cut off at the bottom of the picture fails this point test.
+2. Select **Edit zones**. Use **Hold this picture** to freeze the image in your browser while monitoring continues.
+3. Choose **Draw a zone** and drag a box over the floor where a person steps through. Or choose **Add a box**. Move the corners to follow the floor in perspective. Drag inside the shape to move it as a whole.
+4. Name it `Doorway`. Keep **Enabled from the next launch** selected. Use the arrow keys to adjust a corner by one camera pixel, or Shift and an arrow for ten. **Fine adjustment** also works without a keyboard.
+5. Read the draft verdict. If the picture has scrolled away, choose **Show the picture**. The dots show recent foot samples. A person standing still can produce many dots.
+6. In **Settings → Features**, unlock the controls for this run. Use **Save for the next launch** and check the saved list. **The current run keeps its original rules.**
+7. [Stop cleanly](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Dashboard-and-controls#stop-cleanly), start again and confirm `Doorway` appears under the active zones. Return to live view and check the marked point during a pass and a step inside.
+
+The dashboard saves the complete zone list in `live.zones.json` beside `live.yaml`. When present, that list takes precedence over the YAML zones. A saved zone can be disabled. Editing its name or shape creates a new rule revision. After moving a camera, use **Clear samples** and check the framing again.
+
+## Read an incident
+
+Open **Incidents → Preview → Open the full incident**. Check the opening observation, the rule revision, the time in the zone and any coverage gaps. A snapshot appears only when enabled and available. The tester profile leaves snapshots and external notifications off.
+
+In the synthetic GIF, Track 32 enters at 09:21:04 UTC. The one-second rule opens the case at 09:21:05. The recorded time inside is 4.9 seconds. These times describe that example.
+
+| Label | How to interpret it |
+| --- | --- |
+| Presence | One continuous stay by a track that met the rule’s minimum duration |
+| At least N visits | The minimum separate visits supported by the observations. Further presences may be continuations. |
+| Seen entering or leaving | Sentinel followed the movement across the boundary. Losing a track alone cannot establish departure. |
+| Inward or outward | A confirmed crossing of an optional threshold line. A crossing is counted separately from opening a case. |
+| Coverage gap | Part of the interval lacked usable observations. A quiet record cannot rule out movement during that gap. |
+
+Visit counts cannot identify the number of distinct people. **Earlier runs** opens previous cases read-only. Monitoring and validation histories are separate. Look in validation history for Setup B cases because face recognition is experimental.
+
+To acknowledge an incident, first stop monitoring and follow the [single-writer incident workflow](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/docs/ALPHA_FLOW.md). The incident page and Ask are read-only for this action.
+
+## Ask about a frame or a record
+
+Look at the [chat support label](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Status-and-limitations#visual-chat) and the source shown beside the answer.
+
+| Question or action | What Sentinel uses |
+| --- | --- |
+| “What is in the doorway?” | The local vision-language model and a specific frame |
+| “What happened in the last 10 minutes?” | Local history and incident records, with available coverage |
+| “Who is in the room?” | Track and recognition records, when available |
+| “Were any alerts triggered?” | Incident and delivery records. A recorded event alone does not establish delivery. |
+| **Same picture** or **Latest picture** | A follow-up on the held frame or a refreshed frame |
+| **Zoom into a region** or **Scan visible room** | A digital crop or four overlapping parts of the same frame. The camera stays still. |
+
+Only supported question patterns use the records path. Scene analysis has priority and can interrupt chat. Held pictures expire. Automatic refresh is optional and can pause. Check the frame time, especially if the page says **NOT CURRENT**, **STALE** or **OFFLINE**. A model can be wrong. Ask cannot change zones, move a camera, acknowledge an incident or send a notification.
+
+## Appearance and control keys
+
+**Appearance** changes the theme, palette, density and picture size in your browser. **Features** pauses or resumes features that started with the run.
+
+For a private installation, use the exact `cat` command printed by the launcher under **Feature controls key**. Run it in a separate, private SSH terminal once the observation is ready. The file is inside that run’s `db` directory. Enter the key only in the local dashboard. Keep it out of screenshots and issues. Reloading the page locks controls again. A new run has a different key.
 
 ## Recognition and identity retention
 
-With `--identity-retention`, an established identity can remain associated with the **same continuously followed
-track life** through degraded or briefly non-matching face evidence. The panel distinguishes a current match from
-retained identity and shows the basis and age.
+Face recognition and track-once retention are experimental. With the default experimental setup, two clear matches can establish a name. ByteTrack can carry the association on one continuously measured track without repeating the same face comparison every second. The panel distinguishes a retained association from a fresh match.
 
-Retention is bounded. Track discontinuity, ambiguous ownership, stale/offline video, a new stream epoch, disabling
-recognition, the time limit, sustained reliable contradiction or a conflicting identity can end it.
-A reused numeric track ID does not inherit the old identity. Matching thresholds and the underlying face votes
-are unchanged. The mode is opt-in, experimental and limited to validation runs; multi-person accuracy is unmeasured.
+Crossings, ambiguous ownership, missing measurements, an enrollment change or a new stream can clear the association. A reused track number does not inherit the earlier match. **Unknown** does not mean stranger. Never use a displayed name to grant access. See section 6 of the [guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/packaging/beta-install/QUICKSTART.md) for consent, enrollment and withdrawal.
 
-## Ask about the live picture
+## Position a camera
 
-The conversation scrolls **inside its own bounded panel**. While following the newest exchange it stays at the
-latest answer as the list resizes; reading earlier messages does not force you back down.
-The question box stays outside that scrolling list. Hover, focus or activate the **ⓘ** next to the heading for help.
+Manual ONVIF positioning is experimental and separate from monitoring. Check section 11 of the [guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/packaging/beta-install/QUICKSTART.md) for compatibility.
 
-There are two answer paths:
+1. Stop monitoring, disable automatic following in the camera app and close competing controllers. Keep the SSH tunnel open.
+2. On the Jetson run `bash ~/sentinel-beta/package/start.sh --position`. Typing **POSITION** permits contact with the camera. Use a local device service URL without credentials. Enter the ONVIF user and password at the hidden prompts. Prefer HTTPS.
+3. Open [the positioning page](http://127.0.0.1:18090/) and enter the temporary session key. Watch the view in the camera app. Check **Stop** before moving. Use small steps. Zoom and Home appear only when supported.
+4. Verify the framing and zoom before ending the session. Press Enter in the terminal, then type **ALIGNED** only if the view matches. If uncertain, leave monitoring off and check the camera directly.
 
-| Example | Answer source |
-|---|---|
-| “Is the door open?” / “Describe the visible room briefly.” | The on-device LFM3 scene model, about the stated frame |
-| “What happened in the last 10 minutes?” | Bounded in-memory history and incident records, with coverage stated |
-| “Who is in the room?” | The tracker's recognition records, not visual identification by the model |
-| “Were any alerts triggered?” | Incidents and notification delivery records; these are reported separately |
+No detection, recording or recognition runs during positioning. Recheck the zone after any movement.
 
-Only supported records-question patterns take the records path; this is not arbitrary database querying.
-History starts with each runtime, is bounded, and reports gaps rather than treating missing data as “nothing happened.”
+## Stop cleanly
 
-- **Follow-ups** carry the relevant question context. Earlier model answers are not treated as verified facts.
-- **Analyse again** can use the held picture or a new frame; the answer states which.
-- **Automatic refresh** is opt-in, one cycle at a time, and pauses when the page, camera or chat is unavailable.
-- **Zoom** crops a selected part of a held frame from its recorded pixels.
-- **Scan visible room** asks about four overlapping regions of one held frame, sequentially. It does not move the camera
-  or inspect anything outside that picture.
-- Answers state frame provenance and can be historical, shortened or cancelled. Scene monitoring takes priority;
-  memory and time limits still apply. Held pictures expire and are bounded in memory.
+Press **Ctrl-C once** in the launcher terminal and wait for `OBS_exit` before closing the tunnel. A clean stop reports `clean=yes` and `OBS_exit=0`. If you lost the launcher terminal, use `bash ~/sentinel-beta/package/stop.sh` in a Jetson shell. If you used the package’s headless preparation, restore the desktop afterward with `bash ~/sentinel-beta/package/prepare-headless.sh --restore`.
 
-Chat is available only when the run's admission or validation configuration permits it.
-In this beta it remains a **validation-run feature**, not formally admitted.
-It cannot acknowledge incidents, change rules, run commands, control the camera or establish someone's identity.
-
-## Settings
-
-**Appearance** changes light/dark theme, palette, density and display choices in the current browser.
-It does not switch runtime features.
-
-**Features** pauses or resumes the lanes that this runtime started. Unlock it with the run's operator key.
-For the default tester installation, read the key privately from another Jetson SSH shell while the run is ready:
-
-```bash
-cat "$(ls -d ~/sentinel-beta-data/observe/obs-*/ | sort | tail -n 1)db/control-key"
-```
-
-The key is not shown automatically on the page and is deleted when the run stops. Do not share it.
-Controls keep their same-origin and page-token protections; opening or closing Settings changes no feature.
-A narrow screen uses a fitted, internally scrolling dialog. Keyboard focus, Escape and the close button are supported;
-focus returns to the opener. Polling preserves drafts and focused controls. A page reload locks feature controls again.
-Without JavaScript, settings remain in the page and runtime actions are unavailable.
-
-## Freshness and clean stop
-
-If updates stop, the page displays **NOT CURRENT**. Old frames and answers must not be read as a current view.
-
-1. Press **Ctrl-C once** in the Jetson launch terminal.
-2. Wait for `OBS_exit` (up to about two minutes), then close the tunnel with Ctrl-C.
-3. If the launch terminal was lost, run `bash ~/sentinel-beta/package/stop.sh` on the Jetson.
-4. If a display manager stopped for the run did not return, use `sudo systemctl start display-manager`.
-
-A clean observation is not a recognition, answer-quality or resource-validation pass.
+A guard stop reports `OBS_exit=1`. Read the stop reason before restarting. The [status guide](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Status-and-limitations) explains the checks and their limits.

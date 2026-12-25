@@ -1,77 +1,74 @@
-# Status and limitations — beta.1
+# Status and limitations for Beta 2
 
-Updated 17 November 2026 for [v2.0.0-beta.1](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-beta.1).
-The published release is an experimental beta. The feature status below follows the
-[release notes](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.1/docs/RELEASE_NOTES_v2.0.0-beta.1.md)
-and the [session record](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/master/docs/IMPLEMENTATION_STATUS.md).
-A beta version name does not change admission or establish production acceptance.
+**[v2.0.0-beta.2](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/releases/tag/v2.0.0-beta.2) is a supervised prerelease.** The installer is revision 10, application version `2.0.0b2`. The package and the release tag point to [`890e65e`](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/commit/890e65e8bd6eea99456c62503ceec67b0058498d).
 
-## What beta.1 adds
+## What you can run
 
-- An installer for a tester's own Jetson: pinned dependencies and model downloads, on-device builds, a device-artifacts
-  record, checks, manual guarded launch, clean stop and uninstall.
-- **LFM3-VL-2B** as the default scene/chat model, using a pinned llama.cpp build and capped image-token profile.
-- Opt-in **identity retention** on a continuous track life, separate from the raw face votes.
-- The **Settings dialog**, browser-local appearance and operator-key-protected runtime controls.
-- **Ask from records**, follow-ups, reanalysis, automatic refresh, zoom and visible-room scan.
-- A conversation that scrolls inside Ask, an information popover and the r9 resize/following correction.
-- Focused regression fixes for held-frame expiry, chat cancellation/disable behavior, zoom ownership and explanations.
+| Feature | Beta 2 status | What to check |
+| --- | --- | --- |
+| Core monitoring | Default for a new installation | One camera, detector, tracker, optional zones, local incidents and dashboard. No enrollment or language model required. |
+| Doorway editor | Available in the dashboard | The preview shows what the draft would do. Saving changes the next launch. |
+| Incident review | Available locally | Review the opening observation, minimum visits, uncertain returns, coverage gaps and earlier runs of the same kind. |
+| Manual positioning | Experimental | A separate ONVIF session while monitoring is stopped. Controls depend on the device. |
+| Visual chat | Supported by extension for the exact Setup B reference configuration | Check the launcher and the running dashboard. Other configurations remain in validation. |
+| Face recognition and identity retention | Experimental even in Setup B | A retained identity is an earlier association. Incorrect matches, crossings and occlusion still need evaluation. |
+| Snapshots and external notifications | Off in the tester profile | A case can exist without a snapshot or an external message. Model-only smoke or fire warnings stay local. |
 
-## Evidence and remaining limits
+## Visual chat
 
-| Area | Evidence available | What remains unverified or unchanged |
-|---|---|---|
-| Core monitoring | Guarded reference-device checks, including one real Telegram send; portable regression tests | Not production-accepted; the tester profile has external notifications off |
-| Dashboard and controls | Browser tests with synthetic data; reference-device observations and operator feedback | r9's resize fix was exercised in headless Chromium with list scroll anchoring disabled, not a new live/model session or a native browser without anchoring |
-| Face recognition | Enrollment checks and single-person observations; the maintainer reported satisfactory behavior on 11 November | F2 has never passed; no false-acceptance data; formal accuracy and multiple-person testing remain pending |
-| Identity retention | Implemented with explicit track-life boundaries, contradiction rules and expiry; regression tests and operator feedback | Opt-in validation mode; proposed policy values and wrong-identity retention rates are not validated |
-| LFM3 with face and chat | These lanes **have run together** on the reference device. One capped integration run passed execution, recognition-execution and memory checks | That integration's overall reading did not pass because cancellation was missing; a separate cancellation check is separate evidence |
-| Visual chat and records answers | Deterministic records routing, bounded history and queries; browser/runtime tests; single-person operator feedback | Chat is not admitted; model answer accuracy, follow-up/region/scan quality and combined formal validation remain pending |
-| Memory | Guarded observations exist; a 9 November observation completed, and an 11 November observation was stopped by the memory guard | No general resource guarantee; the cause of the later pressure rise was not established; retained-frame overhead is not an acceptance measurement |
-| Installer | r5 completed a camera-free build rehearsal on one reference Jetson. r6 changes were tested offline; r7/r8 changed documents/version; r9 added the browser fix and passed offline archive checks | No complete launch from this package, no complete real-build check with enrollment, no enrollment through the package and no second Jetson trial |
+The launcher checks the hardware, system software, model files, engine, camera stream, features, settings and runtime. After startup, the dashboard checks whether the approved setup is actually in effect.
 
-The earlier Wiki statements “face recognition and the VLM have never run together” and “no device installation guide”
-are superseded. Integration observations and an installer now exist; their limits above still matter.
+| | Setup A | Setup B |
+| --- | --- | --- |
+| Stream | 640 × 480 substream | One 2304 × 1296 main stream |
+| Features | Scene analysis and visual chat, faces off | Scene analysis and visual chat with one enrollment and experimental face matching and track-once retention |
+| Chat on this release | **Pending** | **Supported by extension** on the reference setup |
+| History | Validation while chat is pending | Validation because face recognition is experimental |
 
-## Installer platform and memory
+Look for `chat_support=supported_by_extension` and **Visual chat · Supported by extension**. Only chat receives that status. A different device using `--device-artifacts FILE` can verify its files and still see `chat_support=validation_run`. The device record cannot grant support. A model answer is advisory and can be wrong.
 
-The reference system is one Jetson Orin Nano 8 GB, **L4T R36.4.7 with Ubuntu 24.04 userland** and an extracted
-TensorRT Python binding. Stock JetPack 6 / Ubuntu 22.04 is unverified. Preflight labels an unverified platform,
-and continuing requires the documented opt-in.
+### Why the label says “by extension”
 
-The default admission is tied to the reference device's artifacts. `--device-artifacts FILE` lets an experimental
-run identify a tester's own verified builds; it is not resource validation. No procedure has yet validated that
-route's resource limits on another device.
+The 24 December 2026 supervised trial ran on [`7c0fa5c`](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/commit/7c0fa5cc75020b6b2f54d5214bd04d8d9ae3dbcc). On 25 December the maintainer extended the Setup B decision once to this release. **There was no new live trial on the released build.** The two dashboard files changed zone layout and scrolling. Three more files implement and disclose the approval rule. The package’s `VERSION` lists all five files and their hashes. Another runtime change ends this extension.
 
-One headless engine export finished in 187 seconds starting with 6.95 GB free, after two unsuccessful attempts.
-The chosen launch/build gates, the monitor's stop thresholds and observed memory usage are different quantities.
-The minimum memory needed and general build times are unmeasured.
+The [release notes](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/docs/RELEASE_NOTES_v2.0.0-beta.2.md#visual-chat-what-is-and-is-not-claimed) link the decision to its original record. The earlier Setup A trial used `558ccc5` and remains historical evidence.
+
+### What the earlier Setup B trial measured
+
+The 30-minute run used one Jetson Orin Nano Super, L4T R36.4.7, kernel `5.15.148-tegra` and the pinned detector and LFM3-VL-2B files. Two readings agreed on all 47 checks and an independent audit passed.
+
+| Measurement on `7c0fa5c` | Observed value |
+| --- | --- |
+| Questions answered | 201 |
+| Incident reports on time | 5 of 5 |
+| Lowest checkpoint frame rate | 19.61 fps |
+| Peak system memory pressure | 4.547 GB, against a 4.8 GB stop threshold |
+| Swap activity | None observed |
+| Maximum scene wait | 1,501.5 ms, against a 2,000 ms limit |
+
+**Timing exception.** The three questions chosen for the walking cues finished normally. Two real incidents interrupted different questions, one after a delayed step and one during an uncued crossing. The maintainer accepted those deviations for Setup B chat. Repeatable interruption on cue remains unverified.
 
 ## Release checks
 
-On the **tagged commit `59be406`**, the Dashboard workflow and portable suite passed:
+These results belong to the [tagged build](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2). The Jetson tests used synthetic inputs. Counts are per interpreter, without adding overlapping groups together.
 
-- [Dashboard checks](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/actions/runs/43883662114).
-- [Portable checks](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/actions/runs/43883661847):
-  **4,224 passed, 78 skipped** on both Python 3.10 and Python 3.12.
+| Check | Result |
+| --- | --- |
+| [GitHub dashboard job](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/actions/runs/51820894861) | 4 passed |
+| [GitHub portable suites](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/actions/runs/51820894859) on Python 3.10 and 3.12 | 7,029 passed and 159 skipped each |
+| Required browser journey on the tag | 87 passed, including all 22 required cases |
+| Jetson offline suites on Python 3.10 and 3.12 | 7,178 passed and 10 optional dependency skips each |
+| Jetson package checks | 331 passed and 49 skips each in the test environment without the expected CUDA compiler path |
+| Labelled replays | Required criterion met and all seven verifier cases matched on both interpreters |
 
-The skips require device-only tools, reference artifacts or optional packages absent from CI.
-CI is not camera, GPU, memory or recognition validation.
-The archive was built from `5a1238a`; the tag adds documents only, with no packaged-file difference.
-The release notes document archive reproducibility and the r8-to-r9 comparison.
+The tag jobs passed on the first run. Separately, [the merge to master](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/actions/runs/51820782503) required retries on Python 3.10. Two timing-sensitive guard tests were investigated with synthetic delays. The unchanged job passed on its third attempt. The tests can still be sensitive to timing.
 
-## Data and access
+## What still needs evidence
 
-- Inference is local. Visual questions are answered by the local model; supported records questions use local records.
-- The gallery is sealed with a passphrase. Public issues must not contain credentials, control keys, face data or footage.
-- The dashboard is loopback-only and reached through SSH. It has no general multi-user login/roles system.
-- Runtime feature changes require the operator key. This is distinct from access to the dashboard itself.
-- Snapshots and Telegram are optional capabilities; the supplied tester launch profile disables them.
+- An independent installation and first incident on another Jetson. Stock JetPack 6 on Ubuntu 22.04 remains unverified.
+- Visual answer accuracy, repeatable interruption on cue, memory recovery under pressure and long unattended runs.
+- Face matching accuracy, wrong-identity retention, multiple people crossing, occlusion, lost or reused tracks and live revocation.
+- Physical phone browser interaction. Desktop and emulated viewport checks cannot settle that question.
+- Doorway counts under difficult framing, missing detections and outages. A visit entirely outside video coverage can be missed.
 
-## Deferred work
-
-Multiple-person testing, formal face/answer-quality acceptance, a broader device installation trial, resource validation
-on other devices and longer reliability checks remain open. Additional cameras, clips and a full authenticated
-multi-user API are not part of this beta. PIR/LiDAR and other sensor/model experiments remain deferred.
-
-This page updates documentation only; it changes no threshold, enrollment, admission or recorded result.
+[Known limits in the release notes](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/docs/RELEASE_NOTES_v2.0.0-beta.2.md#still-missing-nothing-here-is-claimed) · [Dashboard and controls](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Dashboard-and-controls) · [Discuss Beta 2](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/discussions/8) · [Report security issues privately](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/security/policy)

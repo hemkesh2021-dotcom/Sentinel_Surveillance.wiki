@@ -1,87 +1,91 @@
-# Architecture
+# How Sentinel works
 
-Sentinel beta.1 processes one RTSP camera on the Jetson. Detection, tracking, identity processing and model inference
-run locally. The v2 dashboard is part of the `sentinel` runtime, not the separate legacy Flask application.
+Sentinel Beta 2 processes one camera stream on a Jetson. The default path runs a person detector, follows tracks, evaluates zone rules and keeps incidents on the device. The dashboard reuses the same capture.
 
-## Data flow
+## From camera to incident
 
 ```mermaid
 flowchart TB
-    CAMERA["RTSP camera"] --> CAPTURE
-    subgraph JETSON["NVIDIA Jetson — local processing"]
+    CAMERA["One RTSP camera"] --> CAPTURE
+    subgraph JETSON["NVIDIA Jetson"]
         CAPTURE["Capture and frame buffers"]
-        DETECT["YOLOv8n / TensorRT + ByteTrack"]
-        RULES["Zone and scene rules"]
-        STATE["Track state and bounded RAM history"]
+        TRACK["YOLOv8n with TensorRT and ByteTrack"]
+        RULES["Zone rules and incident decisions"]
+        STATE["Track state and recent history"]
+        QUEUE["Bounded observation queue"]
         DB[("SQLite incidents and outbox")]
-        FACE["YuNet + Facenet512 + track association"]
+        FACE["YuNet and Facenet512"]
         GALLERY[("Sealed gallery")]
-        MODEL["LFM3-VL-2B / llama.cpp"]
+        MODEL["LFM3-VL-2B via llama.cpp"]
         UI["Dashboard and status server"]
         ALERT["Alert delivery worker"]
-        CAPTURE --> DETECT --> RULES
-        RULES --> STATE
-        RULES --> DB --> ALERT
-        DETECT -. frames and tracked people .-> FACE
-        GALLERY -. matching .-> FACE
-        FACE -. identity context .-> STATE
-        CAPTURE -. frames .-> MODEL
-        MODEL -. scene reports .-> RULES
-        CAPTURE -. live preview .-> UI
+        CAPTURE --> TRACK
+        TRACK --> RULES
+        TRACK --> STATE
+        RULES --> QUEUE --> DB
+        CAPTURE --> UI
         STATE --> UI
         DB --> UI
-        MODEL -. visual answers .-> UI
+        TRACK -.-> FACE
+        GALLERY -.-> FACE
+        FACE -.-> STATE
+        CAPTURE -.-> MODEL
+        MODEL -.-> RULES
+        MODEL -.-> UI
+        DB -.-> ALERT
     end
     UI <-->|SSH tunnel| BROWSER["Operator browser"]
-    ALERT -. when configured .-> TELEGRAM["Telegram"]
+    ALERT -.-> TELEGRAM["Telegram"]
 ```
 
-Dashed paths are optional. Telegram is off in the tester profile; it is the optional external delivery path,
-not an inference service. Downloading dependencies/models during setup is separate from local runtime inference.
+Dashed links show optional features. The tester profile leaves external notifications and snapshots off. Manual positioning uses a separate, supervised ONVIF session while monitoring is stopped.
 
-## Identity and track life
+### A doorway example
 
-A face is associated with at most one tracked person and vice versa. Ambiguous ownership stays unresolved.
-Matching produces raw evidence; the opt-in retention ledger separately records an established identity on a
-continuous track life. It can retain that association while reporting the absence of a current match.
+1. ByteTrack follows one person as Track 32. The dashboard draws a box and the point used by the rule on the corresponding frame.
+2. The bottom center of the box enters the doorway polygon. A one-second rule waits for a full second inside before it opens a case.
+3. The incident keeps the opening observation, source time and rule revision. Further evidence can extend the case. An optional snapshot comes from the opening frame.
+4. The record distinguishes a measured departure from a lost track. Coverage gaps and uncertain returns remain visible. A minimum visit count cannot tell you how many different people were there.
 
-Track-life, stream-epoch, freshness, ambiguity, contradiction and time boundaries end retention.
-No identity crosses a reused track number or runtime restart merely because the number matches.
-Identity is context, not an access decision. A scene-model report alone cannot establish a critical fire alert.
+[Watch the dashboard GIF](https://raw.githubusercontent.com/hemkesh2021-dotcom/Sentinel_Surveillance/1b27eef87f3fe4c5a30b517529bc4ca898d33e49/docs/media/dashboard-tour.gif) · [Try the simulation](https://hemkesh2021-dotcom.github.io/sentinel-site/#doorway) · [Configure the rule](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Dashboard-and-controls#draw-a-doorway-zone)
 
-## Two kinds of Ask answer
+## Storage and upgrades
 
-**Visual questions** go to the shared on-device scene/chat model. Scene monitoring takes priority.
-Chat work, held frames and region crops have bounded storage, scheduling and expiry; zoom/scan refer to one
-explicit picture rather than moving the camera.
+Each launch has its own folder under `~/sentinel-beta-data/observe/` by default. The dashboard keeps monitoring history separate from validation history.
 
-**Supported records questions** read track state, bounded RAM history and fixed read-only SQLite queries.
-They do not ask the model to invent history or identify a face. Answers state coverage, gaps and whether they
-refer to a current or historical state.
+- **Normal writes.** Rule observations enter `db/observation-spool.db` before the incident database records them. A successful write clears the queued item.
+- **Interrupted writes.** When the incident database is temporarily unavailable, the queue preserves committed observations in order. After an interruption, a later launch of the same kind can write them to the original run with their original times. Recovered observations have no reconstructed picture and send no catch-up alert.
+- **Limits.** The disk queue allows 16 MiB of data plus a 4 MiB log. If it cannot accept a write, up to 256 observations can wait in memory. An abrupt stop can lose these. Further observations can be dropped. Check recording health and loss counts on the dashboard.
+- **Database upgrades.** Before the first write that upgrades an older incident database, Sentinel makes and verifies a copy in `upgrade-backups/`. If it cannot verify the copy, the upgrade stops. The copy preserves the pre-upgrade state only. Use the [recovery instructions](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/packaging/beta-install/QUICKSTART.md) before attempting a rollback.
+
+## Identity and visual chat
+
+**Recognition is optional and experimental.** A face can belong to at most one person track at a time. Ambiguous associations stay unresolved. A confirmed identity can follow a continuously measured track. Loss of continuity, a new stream, an enrollment change or conflicting evidence can clear it. A track number alone cannot transfer identity to a new person.
+
+**Visual questions** use the shared on-device vision-language model. Scene monitoring has priority over chat. Zoom crops a held frame and Scan examines four overlapping regions. Both stay within that frame. A model-only smoke or fire advisory remains local.
+
+**Records questions** use supported patterns, track state, bounded in-memory history and fixed read-only queries. Answers can report coverage gaps, event times and delivery outcomes. The model cannot acknowledge cases or control the camera.
+
+The [Setup B extension](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Status-and-limitations#visual-chat) covers chat only. It depends on the released runtime and reference configuration. Personal device records identify files and do not establish model accuracy or memory headroom.
 
 ## Dashboard and supervision
 
-The server binds to `127.0.0.1:18090`. Its status, incident and preview routes reuse the runtime's existing
-capture and records. Polling updates the page in place; a stale page cannot keep claiming current status.
+The dashboard binds to the Jetson’s loopback interface. The operator reaches it over an SSH tunnel. Appearance is a browser preference. Feature switches and saved zone changes require the current run’s control key. Zone edits become active at the next launch.
 
-Appearance is browser-local. Runtime feature controls require the operator key plus same-origin/page-token checks.
-The tester launcher adds an external memory-guard supervisor; this is not an always-running service installed at boot.
+The launcher supervises the process with an external memory guard. The strict policy remains the default. The guard can stop a session for memory pressure, swap activity or a gap in sampling. Open-ended monitoring keeps these safeguards and does not start a service at boot.
 
 ## Source map
 
-| Responsibility | Source |
-|---|---|
-| Capture and frame freshness | `src/sentinel/media/` |
-| Detection and tracking | `src/sentinel/inference/`, `src/sentinel/tracking/` |
-| Identity, gallery and retention | `src/sentinel/identity/` |
-| Rules, incidents and storage | `src/sentinel/rules/`, `src/sentinel/incidents/`, `src/sentinel/storage/` |
-| Model server, visual chat and regions | `src/sentinel/scene/` |
-| Records answers and history | `src/sentinel/chat_evidence.py`, `src/sentinel/history.py` |
-| Dashboard and request checks | `src/sentinel/status_page.py`, `src/sentinel/web/` |
-| Runtime composition | `src/sentinel/demo_runtime.py`, `src/sentinel/cli.py` |
-| Installer and guarded builds | `packaging/beta-install/` |
-| Runtime memory guard | `benchmarks/runner/step5_guard.py` |
+| Responsibility | Beta 2 source |
+| --- | --- |
+| Camera frames and freshness | [media](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/media) |
+| Detection and tracking | [inference](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/inference) · [tracking](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/tracking) |
+| Identity and gallery | [identity](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/identity) |
+| Zones and crossings | [rules](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/rules) · [overlay](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/src/sentinel/zone_overlay.py) |
+| Incidents and recovery | [incidents](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/incidents) · [storage](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/storage) |
+| Model, chat and support checks | [scene](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/scene) · [records](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/src/sentinel/chat_evidence.py) |
+| Dashboard | [server](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/src/sentinel/status_page.py) · [web interface](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/src/sentinel/web) |
+| Manual positioning | [PTZ adapter](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/src/sentinel/ptz.py) |
+| Installation and supervision | [tester package](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2/packaging/beta-install) · [memory guard](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/blob/v2.0.0-beta.2/benchmarks/runner/step5_guard.py) |
 
-[Tagged beta source](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.1) ·
-[Current README diagram](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance#architecture) ·
-[Status and limitations](Status-and-limitations)
+[Tagged source](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/tree/v2.0.0-beta.2) · [Installation](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Getting-started) · [Status and limitations](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Status-and-limitations)
