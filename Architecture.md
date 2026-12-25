@@ -74,6 +74,12 @@ The dashboard binds to the Jetson’s loopback interface. The operator reaches i
 
 The launcher supervises the process with an external memory guard. The strict policy remains the default. The guard can stop a session for memory pressure, swap activity or a gap in sampling. Open-ended monitoring keeps these safeguards and does not start a service at boot.
 
+## Further reading
+
+Why can a doorway rule open a case while a visual question is still running? Hemkesh explains how the detector and tracker keep working while the slower model processes a frame in [Your slowest model shouldn’t make your fastest decisions](https://dev.to/hemkesh2021dotcom/your-slowest-model-shouldnt-make-your-fastest-decisions-lessons-from-an-edge-ai-camera-on-a-jetson-5ep6), also available on [Hashnode](https://hemkesh.hashnode.dev/slowest-model-fastest-decisions-edge-ai-jetson).
+
+For a hands-on example, [compare a walk past the doorway with a step inside](https://hemkesh2021-dotcom.github.io/sentinel-site/#doorway). The simulation shows the role of the tracked point and the minimum time inside. The [release evidence](https://github.com/hemkesh2021-dotcom/Sentinel_Surveillance/wiki/Status-and-limitations#release-checks) covers the separate tests of the implementation.
+
 ## Source map
 
 | Responsibility | Beta 2 source |
